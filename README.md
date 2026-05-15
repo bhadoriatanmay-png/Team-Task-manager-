@@ -1,95 +1,148 @@
-# This is a placeholder README file.
-#
-This file will be replaced with a polished README.
-```markdown
-# Project1
+# Team Task Manager
 
-A clean, well-structured starter project. This repository provides a simple foundation to build upon with clear instructions for setup, usage, and contribution.
+A modern React task management app built with Vite, TypeScript, Tailwind CSS, and Supabase.
 
-## Table of Contents
-- Overview
-- Features
-- Prerequisites
-- Installation
-- Usage
-- Project Structure
-- Contributing
-- License
+Live deployment: https://team-task-manager-production-9683.up.railway.app/
+
+GitHub repository: https://github.com/bhadoriatanmay-png/Team-Task-manager-
 
 ## Overview
 
-Project1 is a lightweight template intended to help you bootstrap new applications quickly. It includes sensible defaults and a straightforward layout so you can focus on development.
+This project is a team task manager that includes:
+
+- Authentication and protected routes
+- Project and task management
+- Kanban task board with drag-and-drop status updates
+- Task creation, editing, deletion, and filtering
+- User profile support and role-based access
+- Supabase backend for database, auth, and storage
+- Express server for production deployment
 
 ## Features
 
-- Minimal, easy-to-understand structure
-- Clear instructions for setup and contribution
-- Ready to extend for web apps, scripts, or libraries
+- Landing page with clear user actions
+- Login and signup flows
+- Dashboard overview and activity log
+- Projects page with project creation and member management
+- Task board with priorities, due dates, and search
+- Responsive UI with dark mode
+- Toast feedback for actions and errors
 
-## Prerequisites
+## Tech Stack
 
-- Git
-- A suitable runtime or language toolchain for your project (e.g., Node.js, Python, .NET). Add specifics here depending on what this project uses.
+- React 18
+- Vite
+- TypeScript
+- Tailwind CSS
+- Supabase
+- Express
+- Lucide React icons
 
-## Installation
+## Local Setup
 
-1. Clone the repository:
-
-	```bash
-	git clone https://example.com/your-repo.git
-	cd project1
-	```
-
-2. Install dependencies (if applicable):
-
-	```bash
-	# Example for Node.js
-	npm install
-
-	# Example for Python
-	# pip install -r requirements.txt
-	```
-
-## Usage
-
-- Describe how to run or use the project. Examples:
+### 1. Clone the repository
 
 ```bash
-# Start the app (Node.js example)
-npm start
-
-# Run tests
-npm test
+git clone https://github.com/bhadoriatanmay-png/Team-Task-manager-.git
+cd Team-Task-manager-
 ```
+
+### 2. Install dependencies
+
+```bash
+npm install
+```
+
+### 3. Setup environment variables
+
+Copy the example file and provide your Supabase values:
+
+```bash
+cp .env.example .env
+```
+
+Update `.env` with:
+
+```env
+VITE_SUPABASE_URL=https://your-project-id.supabase.co
+VITE_SUPABASE_ANON_KEY=your-publishable-or-anon-key
+```
+
+### 4. Start the app in development mode
+
+```bash
+npm run dev
+```
+
+Open the local URL shown in your terminal.
+
+## Production Build
+
+Build the app for production:
+
+```bash
+npm run build
+```
+
+Run the production server locally:
+
+```bash
+npm start
+```
+
+This uses `server.js` to serve the built `dist/` files and listen on `process.env.PORT`.
+
+## Railway Deployment
+
+To deploy on Railway:
+
+1. Create a Railway project.
+2. Connect the GitHub repo: `bhadoriatanmay-png/Team-Task-manager-`.
+3. Set the build command to:
+
+```bash
+npm install
+```
+
+4. Set the start command to:
+
+```bash
+npm start
+```
+
+5. Add the Supabase environment variables in Railway:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+
+6. Redeploy the app.
+
+If you see a `502` error, check Railway deploy logs and confirm the environment variables are set correctly.
+
+## Environment Variables
+
+This app requires the following:
+
+- `VITE_SUPABASE_URL` — your Supabase project URL
+- `VITE_SUPABASE_ANON_KEY` — your Supabase anon/publishable key
 
 ## Project Structure
 
-- README.md - Project overview and instructions
-- src/ - Source code
-- tests/ - Unit and integration tests
-- docs/ - Documentation and design notes
+- `src/` — source application code
+- `src/pages/` — page components
+- `src/components/` — reusable UI components
+- `src/contexts/` — React contexts for auth, theme, and toast
+- `src/lib/` — Supabase and configuration utilities
+- `server.js` — Express static server for production
+- `package.json` — scripts and dependencies
+- `vite.config.ts` — Vite configuration
 
-Adjust the structure above to match this project's actual layout.
+## Notes
 
-## Contributing
+- `npm start` runs the Express server and serves the production build.
+- Railway requires `PORT` binding; `server.js` uses `process.env.PORT`.
+- Keep your Supabase environment variables private.
 
-Contributions are welcome. To contribute:
+## Support
 
-1. Fork the repository
-2. Create a feature branch (git checkout -b feature/your-feature)
-3. Commit your changes (git commit -m "Add feature")
-4. Push to the branch (git push origin feature/your-feature)
-5. Open a pull request
-
-## License
-
-Specify your license here (for example, MIT). If unsure, add a LICENSE file to the repository.
-
-## Contact
-
-For questions or support, open an issue or contact the repository maintainer.
-
----
-
-Made with care.
-```
+If you want help improving the app, fixing deployment issues, or adding new features, open an issue in the repository.
