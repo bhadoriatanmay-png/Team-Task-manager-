@@ -209,11 +209,11 @@ export default function DashboardPage() {
               {activities.map(a => (
                 <div key={a.id} className="flex items-start gap-3">
                   <div className="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-xs font-semibold text-gray-600 dark:text-gray-300 mt-0.5">
-                    {(a.profile as any)?.full_name?.charAt(0)?.toUpperCase() || '?'}
+                    {a.profile?.full_name?.charAt(0)?.toUpperCase() || '?'}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-gray-700 dark:text-gray-300">
-                      <span className="font-medium">{(a.profile as any)?.full_name || 'User'}</span>{' '}
+                      <span className="font-medium">{a.profile?.full_name || 'User'}</span>{' '}
                       {a.action}
                     </p>
                     <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">

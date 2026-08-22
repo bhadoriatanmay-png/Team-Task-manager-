@@ -267,12 +267,12 @@ export default function TaskBoardPage() {
             </span>
           )}
         </div>
-        {(task.profile as any)?.full_name && (
+        {task.profile?.full_name && (
           <div className="flex items-center gap-1.5 mt-2 pt-2 border-t border-gray-100 dark:border-gray-700">
             <div className="w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-[10px] font-semibold text-blue-600 dark:text-blue-400">
-              {(task.profile as any).full_name.charAt(0).toUpperCase()}
+              {task.profile?.full_name.charAt(0).toUpperCase()}
             </div>
-            <span className="text-xs text-gray-500 dark:text-gray-400">{(task.profile as any).full_name}</span>
+            <span className="text-xs text-gray-500 dark:text-gray-400">{task.profile?.full_name}</span>
           </div>
         )}
       </div>
@@ -390,7 +390,7 @@ export default function TaskBoardPage() {
                       </div>
                     </td>
                     <td className="px-4 py-3 hidden sm:table-cell">
-                      <span className="text-xs text-gray-500 dark:text-gray-400">{(task.project as any)?.name}</span>
+                      <span className="text-xs text-gray-500 dark:text-gray-400">{task.project?.name}</span>
                     </td>
                     <td className="px-4 py-3"><Badge variant="priority" value={task.priority} /></td>
                     <td className="px-4 py-3 hidden md:table-cell"><Badge variant="status" value={task.status} /></td>
@@ -401,7 +401,7 @@ export default function TaskBoardPage() {
                     </td>
                     <td className="px-4 py-3 hidden lg:table-cell">
                       <span className="text-xs text-gray-500 dark:text-gray-400">
-                        {(task.profile as any)?.full_name || 'Unassigned'}
+                        {task.profile?.full_name || 'Unassigned'}
                       </span>
                     </td>
                   </tr>
