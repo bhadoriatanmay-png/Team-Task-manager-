@@ -1,148 +1,195 @@
-# Team Task Manager
+# TaskFlow — Team Task Manager
 
-A modern React task management app built with Vite, TypeScript, Tailwind CSS, and Supabase.
+A multi-user team task manager built with React 18, TypeScript, and Supabase, where **access
+control is enforced in the database rather than in the UI**.
 
-Live deployment: https://team-task-manager-production-9683.up.railway.app/
+Every table has row-level security enabled. A user who is not a member of a project cannot read
+its tasks even if they call the API directly — hiding a button in the frontend is not the security
+boundary here.
 
-GitHub repository: https://github.com/bhadoriatanmay-png/Team-Task-manager-
+<!-- TODO: add a screenshot of the Kanban board here. A README with no screenshot gets skimmed. -->
+<!-- ![TaskFlow board](docs/board.png) -->
 
-## Overview
-
-This project is a team task manager that includes:
-
-- Authentication and protected routes
-- Project and task management
-- Kanban task board with drag-and-drop status updates
-- Task creation, editing, deletion, and filtering
-- User profile support and role-based access
-- Supabase backend for database, auth, and storage
-- Express server for production deployment
+---
 
 ## Features
 
-- Landing page with clear user actions
-- Login and signup flows
-- Dashboard overview and activity log
-- Projects page with project creation and member management
-- Task board with priorities, due dates, and search
-- Responsive UI with dark mode
-- Toast feedback for actions and errors
+- Email/password authentication with protected routes
+- Projects with membership management and role-based permissions (`admin` / `member`)
+- Kanban board with drag-and-drop status transitions and optimistic updates that roll back on
+  server error
+- Task CRUD with priority, due date, assignee, search, and multi-field filtering
+- Activity log recording who changed what and when
+- Dashboard overview, user profiles, dark mode, toast notifications
 
 ## Tech Stack
 
-- React 18
-- Vite
-- TypeScript
-- Tailwind CSS
-- Supabase
-- Express
-- Lucide React icons
+| Layer | Technology |
+|---|---|
+| UI | React 18, TypeScript, Tailwind CSS, lucide-react |
+| Build | Vite 5 |
+| Backend | Supabase — PostgreSQL, Auth, Row-Level Security |
+| Serverless | Supabase Edge Function (Deno) for activity logging |
+| Production server | Express 4, static build with SPA fallback |
+| Tooling | ESLint 9, typescript-eslint, Vitest |
 
-## Local Setup
+---
 
-### 1. Clone the repository
+## Architecture
+
+Full detail in **[ARCHITECTURE.md](ARCHITECTURE.md)**. The short version:
+
+```
+Browser (React SPA)
+  │
+  ├─ supabase-js ──► Supabase Auth        (session, JWT)
+  │                       │
+  │                       ▼
+  └─ supabase-js ──► PostgREST ──► PostgreSQL
+                                     ├─ RLS policies evaluated per query using auth.uid()
+                                     ├─ handle_new_user()  trigger → provisions profile on signup
+                                     └─ update_updated_at() trigger → maintains timestamps
+```
+
+Three design decisions worth calling out:
+
+**1. Authorisation lives in Postgres.** All five tables (`profiles`, `projects`,
+`project_members`, `tasks`, `activity_logs`) have RLS enabled with explicit policies per
+operation. The client holds only a public anon key; the database decides what that key's user may
+see.
+
+**2. Profiles are created by a database trigger, not by the client.** `handle_new_user()` is a
+`SECURITY DEFINER` function on `auth.users` insert. If profile creation were a second client call
+after signup, a dropped request would leave an auth user with no profile row.
+
+**3. The config layer fails loudly on credential mistakes.** `src/lib/supabaseConfig.ts` refuses
+to start the app if a `sb_secret_*` service-role key has been placed in a client-side environment
+variable, and validates that the URL is an HTTPS `*.supabase.co` host. Shipping a service-role key
+to the browser bypasses every RLS policy above, so this is checked rather than assumed.
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 18+
+- A free Supabase project
+
+### 1. Install
 
 ```bash
 git clone https://github.com/bhadoriatanmay-png/Team-Task-manager-.git
 cd Team-Task-manager-
-```
-
-### 2. Install dependencies
-
-```bash
 npm install
 ```
 
-### 3. Setup environment variables
+### 2. Apply the database schema
 
-Copy the example file and provide your Supabase values:
+In the Supabase dashboard, open **SQL Editor** and run the contents of:
+
+```
+supabase/migrations/20260515071248_create_initial_schema.sql
+```
+
+This creates all tables, RLS policies, indexes, and triggers. The app will not work until this
+has run — signup will fail with a database error.
+
+### 3. Configure environment
 
 ```bash
 cp .env.example .env
 ```
-
-Update `.env` with:
 
 ```env
 VITE_SUPABASE_URL=https://your-project-id.supabase.co
 VITE_SUPABASE_ANON_KEY=your-publishable-or-anon-key
 ```
 
-### 4. Start the app in development mode
+Use the **anon / publishable** key from *Project Settings → API*. Never the `service_role` key —
+it is exposed to anyone who loads the page, and the app will refuse to start if it detects one.
+
+### 4. Run
 
 ```bash
 npm run dev
 ```
 
-Open the local URL shown in your terminal.
+If the environment is misconfigured, the app renders a setup screen naming the specific problem
+(missing key, invalid URL, secret key in a public variable) instead of failing silently.
 
-## Production Build
+---
 
-Build the app for production:
+## Usage
+
+1. **Sign up** — choose `admin` to create projects, or `member` to be assigned to them.
+2. **Create a project** (admin) from the Projects page and add members.
+3. **Open the board** — create tasks with priority, due date, and assignee.
+4. **Drag a task** between To Do / In Progress / Completed. The UI updates immediately and reverts
+   with an error toast if the write is rejected by RLS or the network.
+5. **Check the dashboard** for the activity log of recent changes.
+
+To try the permission model: create a project as one admin, then sign in as a user who is not a
+member. The project and its tasks will not appear — and will not be returned by the API either.
+
+---
+
+## Scripts
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Vite dev server |
+| `npm run build` | Production build to `dist/` |
+| `npm start` | Serve `dist/` via Express (reads `process.env.PORT`) |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm test` | Vitest unit tests |
+
+## Tests
+
+```bash
+npm test
+```
+
+Unit tests cover the configuration and credential-validation layer in
+`src/lib/supabaseConfig.test.ts` — URL validation, detection of a service-role key in a public
+env var, and the setup-issue classification used to render the setup screen.
+
+## Deployment
+
+The app builds to static assets served by `server.js`, an Express server with SPA fallback routing
+that binds `process.env.PORT`.
 
 ```bash
 npm run build
-```
-
-Run the production server locally:
-
-```bash
 npm start
 ```
 
-This uses `server.js` to serve the built `dist/` files and listen on `process.env.PORT`.
-
-## Railway Deployment
-
-To deploy on Railway:
-
-1. Create a Railway project.
-2. Connect the GitHub repo: `bhadoriatanmay-png/Team-Task-manager-`.
-3. Set the build command to:
-
-```bash
-npm install
-```
-
-4. Set the start command to:
-
-```bash
-npm start
-```
-
-5. Add the Supabase environment variables in Railway:
-
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
-
-6. Redeploy the app.
-
-If you see a `502` error, check Railway deploy logs and confirm the environment variables are set correctly.
-
-## Environment Variables
-
-This app requires the following:
-
-- `VITE_SUPABASE_URL` — your Supabase project URL
-- `VITE_SUPABASE_ANON_KEY` — your Supabase anon/publishable key
+Deploys to any Node host (Railway, Render, Fly.io). Set `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_ANON_KEY` as build-time environment variables — Vite inlines them at build time, so
+they must be present when `npm run build` runs, not only at runtime.
 
 ## Project Structure
 
-- `src/` — source application code
-- `src/pages/` — page components
-- `src/components/` — reusable UI components
-- `src/contexts/` — React contexts for auth, theme, and toast
-- `src/lib/` — Supabase and configuration utilities
-- `server.js` — Express static server for production
-- `package.json` — scripts and dependencies
-- `vite.config.ts` — Vite configuration
+```
+src/
+├─ pages/        LandingPage, Login, Signup, Dashboard, Projects, TaskBoard, Profile
+├─ components/
+│  ├─ ui/        Button, Input, Modal, Badge, Select, Toast, Pagination, EmptyState
+│  ├─ AppLayout  Shell for authenticated routes
+│  └─ SupabaseSetup  Setup screen shown when config is invalid
+├─ contexts/     AuthContext, ThemeContext, ToastContext
+├─ lib/          supabase client, supabaseConfig (validation)
+├─ types/        Shared domain types
+└─ App.tsx       Hash router + route protection
 
-## Notes
+supabase/
+├─ migrations/   Schema, RLS policies, indexes, triggers
+└─ functions/    Deno edge function for activity logging
 
-- `npm start` runs the Express server and serves the production build.
-- Railway requires `PORT` binding; `server.js` uses `process.env.PORT`.
-- Keep your Supabase environment variables private.
+server.js        Express production server
+```
 
-## Support
+## License
 
-If you want help improving the app, fixing deployment issues, or adding new features, open an issue in the repository.
+MIT — see [LICENSE](LICENSE).
